@@ -72,7 +72,14 @@ npx skills@latest add NVIDIA/auto-ontology
 - [Glossário Canônico](glossary.md): Termos fundamentais da especificação MCP.
 - [Módulos de Segurança](security/): Defesas contra injeção e blindagem de transporte.
 - [Adaptadores Multi-Linguagem](adapters/): Scaffolding para Node, Python, PHP, Rust e Go.
+- [Publicação Open-Source de MCPs & Companion Skills (`skills.sh` / npm / PyPI / Registries)](references/publicacao-opensource-mcp-e-skills.md): Empacotamento zero-friction, `SKILL.md` companheira (`npx skills add`), `server.json` e checklist de segurança.
 
 ## 🌐 Integração com Web Navigator Pro
 
 - Transforme fluxos recorrentes validados via [`web-navigator-pro`](../web-navigator-pro/SKILL.md) (wrappers de `cascade_runner`, `Playwright` ou clientes web autenticados) em servidores MCP dedicados, tipados e auditados por SAST seguindo o pipeline desta skill.
+
+## ⚙️ Limite de Recursos (Máx. 35% CPU & RAM)
+
+- **Abrangência Global:** Válido para **toda e qualquer tarefa, neste ou em qualquer outro projeto**.
+- **Detecção Dinâmica Obrigatória (Nunca Fixe Hardware):** Antes de rodar subagentes, builds, scripts paralelos ou lotes CLI, consulte a CPU lógica e a RAM total da máquina atual (`nproc` + `free -m` no Linux; `sysctl -n hw.ncpu hw.memsize` no macOS; `Win32_Processor.NumberOfLogicalProcessors` + `Win32_OperatingSystem.TotalVisibleMemorySize` no Windows) e calcule `max_workers = max(1, floor(logical_cpus * 0.35))` e `max_ram_mb = floor(total_ram_mb * 0.35)`.
+- **Execução Segura:** Proibido abrir 1 janela/processo por item em paralelo; processe em 1 processo sequencial ou em lotes `<= max_workers`, limitando runtimes/builds ao teto de 35% (`-j<max_workers>`, `GOMAXPROCS=<max_workers>`, `NODE_OPTIONS=--max-old-space-size=<max_ram_mb>`).

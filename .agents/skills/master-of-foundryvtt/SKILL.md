@@ -82,6 +82,8 @@ npx skills@latest add NVIDIA/auto-ontology
 - [Deployment e Cloud](cloud-deployment-guide.md): Guia de deploy nas 4 nuvens (Oracle, AWS, GCP, Azure, Hostinger), Docker e SSL.
 - [Diretriz de Segurança do Kernel Linux & Runtimes](guides/security-kernel-runtimes.md) · [English](guides/security-kernel-runtimes-en.md): Mitigação de NoisyTCP, Vghost, Fragnesia, Copyfail, DirtyClone/COW e hardening de Node.js/Caddy.
 - [Catálogo de Subdomínios & DDNS Gratuitos](guides/free-subdomains-ddns.md) · [English](guides/free-subdomains-ddns-en.md): 13 serviços gratuitos (DuckDNS, Dynu, FreeDNS, dynv6, DDNS Grátis, YDNS, ClouDNS, deSEC, etc.) e redes Mesh (Tailscale/ZeroTier).
+- [Foundry VTT na Cloudflare com Subdomínio Gratuito (`cloudflared` + R2)](guides/cloudflare-tunnel-subdomain-free.md) · [English](guides/cloudflare-tunnel-subdomain-free-en.md): Tunnel sem abrir porta `30000`, `options.json`, Cache Bypass, Rocket Loader OFF e R2 S3 grátis.
+- [Guia de Tunnels, VPNs Mesh & LAN Virtual para RPGistas (14 Soluções)](guides/vpn-tunnels-mesh-rpg-tables.md) · [English](guides/vpn-tunnels-mesh-rpg-tables-en.md): Tailscale, ZeroTier, Playit.gg, Cloudflare Tunnels, Radmin VPN, Hamachi, Lanemu, SoftEther, NeoRouter, Freelan, NetOverNet, Wippien e alertas sobre Proton/Planet/GameRanger.
 - [Scripts de Automação Remota SSH](scripts/install_remote_foundry.py): Instalador interativo (`install_remote_foundry.py`) e gerenciador remoto (`manage_remote_foundry.py`).
 
 ### 📖 Guias Temáticos de Desenvolvimento (guides/)
@@ -107,3 +109,9 @@ npx skills@latest add NVIDIA/auto-ontology
 - [KB 01-09](kb/): Hosting, Scenes, Documents, Dice, Áudio/Vídeo, Compêndios, SSL, Reverse Eng, RPG Engines.
 - [Políticas & Licenças](policies/): Licença Limitada, IA Policy, Branding e Privacidade.
 - [Servidor MCP Nativo](mcp/README.md): Instalação e integração do MCP Server unificado.
+
+## ⚙️ Limite de Recursos (Máx. 35% CPU & RAM)
+
+- **Abrangência Global:** Válido para **toda e qualquer tarefa, neste ou em qualquer outro projeto**.
+- **Detecção Dinâmica Obrigatória (Nunca Fixe Hardware):** Antes de rodar subagentes, builds, scripts paralelos ou lotes CLI, consulte a CPU lógica e a RAM total da máquina atual (`nproc` + `free -m` no Linux; `sysctl -n hw.ncpu hw.memsize` no macOS; `Win32_Processor.NumberOfLogicalProcessors` + `Win32_OperatingSystem.TotalVisibleMemorySize` no Windows) e calcule `max_workers = max(1, floor(logical_cpus * 0.35))` e `max_ram_mb = floor(total_ram_mb * 0.35)`.
+- **Execução Segura:** Proibido abrir 1 janela/processo por item em paralelo; processe em 1 processo sequencial ou em lotes `<= max_workers`, limitando runtimes/builds ao teto de 35% (`-j<max_workers>`, `GOMAXPROCS=<max_workers>`, `NODE_OPTIONS=--max-old-space-size=<max_ram_mb>`).
