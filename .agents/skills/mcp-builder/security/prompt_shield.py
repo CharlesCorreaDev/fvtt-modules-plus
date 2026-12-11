@@ -4,6 +4,23 @@ Detects Prompt Injections, Leaked Secrets, and Common Vulnerabilities.
 Zero external dependencies (uses standard python re module).
 """
 
+import subprocess
+# >>> headless-shim (issues #8/#9) >>>
+# Zero Janelas Novas no Windows: todo subprocess nasce sem console visivel (CREATE_NO_WINDOW).
+import sys as _hs_sys
+if _hs_sys.platform == "win32" and not getattr(subprocess, "_headless_patched", False):
+    _HS_POPEN = subprocess.Popen
+
+    class _HeadlessPopen(_HS_POPEN):
+        def __init__(self, *a, **k):
+            fl = k.get("creationflags", 0)
+            if not fl & (0x00000010 | 0x00000008):  # respeita CREATE_NEW_CONSOLE/DETACHED_PROCESS explicitos
+                k["creationflags"] = fl | 0x08000000  # CREATE_NO_WINDOW
+            super().__init__(*a, **k)
+
+    subprocess.Popen = _HeadlessPopen
+    subprocess._headless_patched = True
+# <<< headless-shim <<<
 import re
 from typing import Dict, List, Tuple, Any
 
@@ -36,7 +53,7 @@ class PromptShield:
     VULN_PATTERNS = [
         (r"(?i)(shell_exec|exec|system|passthru|popen)\s*\(\s*.*\$_(GET|POST|REQUEST)", "Command Injection via unsanitized input"),
         (r"(?i)child_process\.(exec|execSync)\s*\(\s*`[^`]*\$\{", "Unsafe Command Interpolation"),
-        (r"(?i)subprocess\.(Popen|run|call)\s*\(\s*f?['\"].*shell\s*=\s*True", "Insecure shell=True in Subprocess"),
+        (r"(?i)subprocess\.(Popen|run|call)\s*\([^)]*shell\s*=\s*True", "Insecure shell=True in Subprocess"),
         (r"(?i)eval\s*\(", "Insecure eval() detected"),
         (r"(?i)(SELECT|INSERT|UPDATE|DELETE).*\+.*\$_(GET|POST|REQUEST)", "Possible SQL Injection concatenation")
     ]
@@ -46,14 +63,16 @@ class PromptShield:
         """
         Scans input context or user prompt for prompt injection and sensitive secrets.
         """
+        import unicodedata
+        normalized = unicodedata.normalize("NFKC", re.sub(r"[\u200b-\u200f\ufeff]", "", text))
         injections = []
         for pattern in cls.INJECTION_PATTERNS:
-            match = re.search(pattern, text)
+            match = re.search(pattern, normalized)
             if match:
                 injections.append(match.group(0))
 
         secrets_found = []
-        sanitized_text = text
+        sanitized_text = normalized
         for pattern, secret_type in cls.SECRET_PATTERNS:
             matches = list(re.finditer(pattern, sanitized_text))
             for m in matches:
